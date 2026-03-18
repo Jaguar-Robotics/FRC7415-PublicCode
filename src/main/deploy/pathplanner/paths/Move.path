@@ -1,0 +1,54 @@
+{
+  "version": "2025.0",
+  "waypoints": [
+    {
+      "anchor": {
+        "x": 2.628411712511091,
+        "y": 4.819671694764862
+      },
+      "prevControl": null,
+      "nextControl": {
+        "x": 2.207998511904762,
+        "y": 6.2079241071428575
+      },
+      "isLocked": false,
+      "linkedName": "hubok"
+    },
+    {
+      "anchor": {
+        "x": 2.0122395833333333,
+        "y": 6.840877976190477
+      },
+      "prevControl": {
+        "x": 2.207998511904762,
+        "y": 6.1296205357142854
+      },
+      "nextControl": null,
+      "isLocked": false,
+      "linkedName": null
+    }
+  ],
+  "rotationTargets": [],
+  "constraintZones": [],
+  "pointTowardsZones": [],
+  "eventMarkers": [],
+  "globalConstraints": {
+    "maxVelocity": 3.0,
+    "maxAcceleration": 3.0,
+    "maxAngularVelocity": 540.0,
+    "maxAngularAcceleration": 720.0,
+    "nominalVoltage": 12.0,
+    "unlimited": false
+  },
+  "goalEndState": {
+    "velocity": 0,
+    "rotation": -29.999999999999996
+  },
+  "reversed": false,
+  "folder": null,
+  "idealStartingState": {
+    "velocity": 0,
+    "rotation": -29.999999999999996
+  },
+  "useDefaultConstraints": true
+}

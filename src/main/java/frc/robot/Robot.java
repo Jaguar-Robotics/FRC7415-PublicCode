@@ -1,174 +1,113 @@
-/*
+// Copyright (c) FIRST and other WPILib contributors.
+// Open Source Software; you can modify and/or share it under the terms of
+// the WPILib BSD license file in the root directory of this project.
 
- ▄▄▄▄▄▄▄▄▄▄▄  ▄▄▄▄▄▄▄▄▄▄▄  ▄▄▄▄▄▄▄▄▄▄▄       ▄▄▄▄▄▄▄▄▄▄▄  ▄         ▄     ▄▄▄▄      ▄▄▄▄▄▄▄▄▄▄▄ 
-▐░░░░░░░░░░░▌▐░░░░░░░░░░░▌▐░░░░░░░░░░░▌     ▐░░░░░░░░░░░▌▐░▌       ▐░▌  ▄█░░░░▌    ▐░░░░░░░░░░░▌
-▐░█▀▀▀▀▀▀▀▀▀ ▐░█▀▀▀▀▀▀▀█░▌▐░█▀▀▀▀▀▀▀▀▀       ▀▀▀▀▀▀▀▀▀█░▌▐░▌       ▐░▌ ▐░░▌▐░░▌    ▐░█▀▀▀▀▀▀▀▀▀ 
-▐░▌          ▐░▌       ▐░▌▐░▌                        ▐░▌ ▐░▌       ▐░▌  ▀▀ ▐░░▌    ▐░█▄▄▄▄▄▄▄▄▄ 
-▐░█▄▄▄▄▄▄▄▄▄ ▐░█▄▄▄▄▄▄▄█░▌▐░▌                       ▐░▌  ▐░█▄▄▄▄▄▄▄█░▌     ▐░░▌    ▐░░░░░░░░░░░▌
-▐░░░░░░░░░░░▌▐░░░░░░░░░░░▌▐░▌                      ▐░▌   ▐░░░░░░░░░░░▌     ▐░░▌     ▀▀▀▀▀▀▀▀▀█░▌
-▐░█▀▀▀▀▀▀▀▀▀ ▐░█▀▀▀▀█░█▀▀ ▐░▌                     ▐░▌     ▀▀▀▀▀▀▀▀▀█░▌     ▐░░▌              ▐░▌
-▐░▌          ▐░▌     ▐░▌  ▐░▌                    ▐░▌               ▐░▌     ▐░░▌              ▐░▌
-▐░▌          ▐░▌      ▐░▌ ▐░█▄▄▄▄▄▄▄▄▄          ▐░▌                ▐░▌ ▄▄▄▄█░░█▄▄▄  ▄▄▄▄▄▄▄▄▄█░▌
-▐░▌          ▐░▌       ▐░▌▐░░░░░░░░░░░▌        ▐░▌                 ▐░▌▐░░░░░░░░░░░▌▐░░░░░░░░░░░▌
- ▀            ▀         ▀  ▀▀▀▀▀▀▀▀▀▀▀          ▀                   ▀  ▀▀▀▀▀▀▀▀▀▀▀  ▀▀▀▀▀▀▀▀▀▀▀ 
-(C) FRC 7415 Jaguar Robotics - All rights reserved.
-FRC7415-2022 - Robot2022 - Robot.java
+package frc.robot;
 
-*/
+import com.ctre.phoenix6.HootAutoReplay;
 
-package frc.robot; // Import Robot Package
-
-import frc.robot.subsystems.*;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Joystick; // Import Joystick
-import edu.wpi.first.wpilibj.TimedRobot; // Import TimedRobot
-import edu.wpi.first.wpilibj.smartdashboard.*;
 import edu.wpi.first.cameraserver.CameraServer;
-import edu.wpi.first.wpilibj.Timer;
+import edu.wpi.first.wpilibj.TimedRobot;
+import edu.wpi.first.wpilibj.simulation.RoboRioSim;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
+import edu.wpi.first.wpilibj2.command.Command;
+import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import frc.robot.utils.HubShiftUtil;
+import frc.robot.utils.HubShiftUtil.ShiftInfo;
+
 
 public class Robot extends TimedRobot {
-  
-  private Drive drivetrain = new Drive(Constants.LEFTONE, Constants.LEFTTWO, Constants.LEFTTHREE, Constants.RIGHTONE, Constants.RIGHTTWO, Constants.RIGHTTHREE);
-  private Shooter shooter = new Shooter(Constants.SHOOTERELEVATE, Constants.SHOOTERFLYWHEELSR, Constants.SHOOTERFLYWHEELSL, Constants.SHOOTERWHEELSR, Constants.SHOOTERWHEELSL, Constants.ELEVATELIMIT);
-  private Intake intake = new Intake(Constants.INTAKEMOTOR, Constants.INTAKE1, Constants.INTAKE2);
-  private Climb climb = new Climb(Constants.CLIMBMID, Constants.CLIMBLEFT, Constants.CLIMBRIGHT, shooter);
-  private Auton auton = new Auton(drivetrain, shooter, intake); 
-  private final Joystick m_stick = new Joystick(Constants.DriverJoystick); // Define Joystick
-  private final Joystick m_stick2 = new Joystick(Constants.OpJoystick); // Define Joystick
-  private final Joystick m_stick3 = new Joystick(2);
-  private Timer autoTime = new Timer();
-  private double driveSens = 1;
-  private String autonSelect;
+    private Command m_autonomousCommand;
 
-  @Override
-  public void teleopPeriodic() {
-    drivetrain.setArcadeDrive(driveSens*m_stick.getY(), -driveSens*m_stick.getX()); // Create Arcade Drive / Reverse Y Axis  
-    
-    if(m_stick.getRawButtonPressed(7)){
-      driveSens = .5;
+    private final RobotContainer m_robotContainer;
+
+    /* log and replay timestamp and joystick data */
+    private final HootAutoReplay m_timeAndJoystickReplay = new HootAutoReplay()
+        .withTimestampReplay()
+        .withJoystickReplay();
+
+    public Robot() {
+        m_robotContainer = new RobotContainer();
     }
 
-    if(m_stick.getRawButtonPressed(8)){
-      driveSens = 1;
+    @Override
+    public void robotPeriodic() {
+        m_timeAndJoystickReplay.update();
+        CommandScheduler.getInstance().run();
+
+        ShiftInfo official = HubShiftUtil.getOfficialShiftInfo();
+        ShiftInfo shifted  = HubShiftUtil.getShiftedShiftInfo();
+
+        // Official shift info 
+        SmartDashboard.putString("Shift/Official/CurrentShift",   official.currentShift().toString());
+        SmartDashboard.putNumber("Shift/Official/RemainingTime", Math.round(official.remainingTime()*10)/10.0);
+        SmartDashboard.putNumber("Shift/Official/ElapsedTime",   Math.round(official.elapsedTime()*10)/10.0);
+        SmartDashboard.putNumber("Shift/Official/MatchTime",        HubShiftUtil.getMatchTime());
+        SmartDashboard.putBoolean("Shift/Official/Active",        official.active());
+
+        // Shifted shift info
+        SmartDashboard.putString("Shift/Shifted/CurrentShift",   shifted.currentShift().toString());
+        SmartDashboard.putNumber("Shift/Shifted/ElapsedTime",    shifted.elapsedTime());
+        SmartDashboard.putNumber("Shift/Shifted/RemainingTime",  shifted.remainingTime());
+        SmartDashboard.putBoolean("Shift/Shifted/Active",        shifted.active());
+
+
+        
     }
 
-    if(m_stick.getRawButtonPressed(9)){
-      driveSens = .75;
+    @Override
+    public void disabledInit() {}
+
+    @Override
+    public void disabledPeriodic() {}
+
+    @Override
+    public void disabledExit() {}
+
+    @Override
+    public void autonomousInit() {
+        m_autonomousCommand = m_robotContainer.getAutonomousCommand();
+
+        if (m_autonomousCommand != null) {
+            CommandScheduler.getInstance().schedule(m_autonomousCommand);
+        }
     }
 
-    if(shooter.elevationLimit() == false){
-      shooter.elevateZero();
+    @Override
+    public void autonomousPeriodic() {}
+
+    @Override
+    public void autonomousExit() {}
+
+    @Override
+    public void teleopInit() {
+        CameraServer.startAutomaticCapture();
+        if (m_autonomousCommand != null) {
+            CommandScheduler.getInstance().cancel(m_autonomousCommand);
+        }
+
+        if (isSimulation()) {
+        RoboRioSim.setVInVoltage(12.5);
+    }
     }
 
-    if(m_stick2.getRawButton(2)){
-      intake.motorSuck();
-      shooter.flywheelsIn();
-    }else if(m_stick2.getRawButton(1)){
-      shooter.flywheelsOut();
-    }else{
-      intake.motorOff();
-      shooter.flywheelsOff();
+    @Override
+    public void teleopPeriodic() {}
+
+    @Override
+    public void teleopExit() {}
+
+    @Override
+    public void testInit() {
+        CommandScheduler.getInstance().cancelAll();
     }
 
-    
+    @Override
+    public void testPeriodic() {}
 
-    if(m_stick2.getRawButton(6)){
-      shooter.wheelsIn();
-    }else if(m_stick2.getRawButton(4)){
-      shooter.wheelsOut();
-    }else{
-      shooter.wheelsOff();
-    }
+    @Override
+    public void testExit() {}
 
-    if(m_stick2.getRawButton(5) || m_stick3.getRawButton(6)){
-      shooter.elevateDown();
-    }else if(m_stick2.getRawButton(3) || m_stick3.getRawButton(5)){
-      shooter.elevateUp();
-    }else if(m_stick2.getRawButton(7)){
-        shooter.autoElevateUp(60);
-    }else if(m_stick2.getRawButton(8)){
-      shooter.autoElevateUp(70);
-    }else{
-      shooter.elevateOff();
-    }
-
-    if(m_stick3.getRawButton(3)){
-      climb.vertClimb();
-    }else if(m_stick3.getRawButton(1)){
-      climb.vertUnClimb();
-    }else{
-      climb.vertOff();
-    }
-
-    if(m_stick3.getRawButton(4)){
-      climb.midClimb();
-    }else if(m_stick3.getRawButton(2)){
-      climb.midUnClimb();
-    }else{
-      climb.midOff();
-    }
-    
-      if(shooter.elevateEncoder() >= 30){
-      intake.retract();
-      }else{
-        intake.extend();
-      }
-
-      /*if(m_stick3.getRawButtonPressed(8)){
-        shooter.idle();
-      }*/
-    }
-
-  @Override
-  public void autonomousInit(){
-    intake.extend();
-    autoTime.reset();
-    autoTime.start();
-  }
-
-  @Override
-  public void autonomousPeriodic() {
-    //double time = autoTime.get();
-    if(autonSelect.equals("SingleBall")){
-      auton.singleball(autoTime);
-    }else if(autonSelect.equals("Backup")){
-      auton.backup(autoTime);
-    }else if(autonSelect.equals("None")){
-    }
-
-    
-    /*
-    
-    */
-    
-    
-
-  }
-
-  @Override
-  public void teleopInit(){
-    
-  }
-
-  @Override
-  public void robotPeriodic() {
-    SmartDashboard.putNumber("MidClimb", climb.midEncoder());
-    SmartDashboard.putNumber("LeftClimb", climb.leftEncoder());
-    SmartDashboard.putNumber("RightClimb", climb.rightEncoder());
-    SmartDashboard.putNumber("Elevate", shooter.elevateEncoder());
-    SmartDashboard.putBoolean("Limit Switch", shooter.elevationLimit()); 
-    SmartDashboard.putNumber("Match Time", DriverStation.getMatchTime());
-    //SmartDashboard.putNumber("FlywheelsL", shooter.flywheelsLRPM());
-    //SmartDashboard.putNumber("FlywheelsR", shooter.flywheelsRRPM());
-    
-    autonSelect = SmartDashboard.getString("Autonomous Selection", "");
-  }
-
-  @Override
-  public void robotInit() {
-    drivetrain.zeroEncoders();
-    climb.zeroEncoders();
-    CameraServer.startAutomaticCapture(); // Start Camera Server
-    SmartDashboard.putString("Autonomous Selection", "SingleBall");
-  }
+    @Override
+    public void simulationPeriodic() {}
 }
